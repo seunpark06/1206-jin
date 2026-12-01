@@ -3,7 +3,7 @@
   'use strict';
   const U = JQ.U, G = JQ.scenery, S = JQ.sprites;
   const WH = JQ.WORLD_H;
-  const PHY = JQ.PHY = { run: 132, acc: 1000, dec: 1250, air: 760, jump: -352, g: 980, gFall: 1120, maxFall: 430, coyote: 0.1, buffer: 0.13 };
+  const PHY = JQ.PHY = { run: 132, acc: 1000, dec: 1250, air: 760, jump: -374, g: 980, gFall: 1120, maxFall: 430, coyote: 0.1, buffer: 0.13 };
 
   /* ============================================================ 파티클 */
   class Particles {
@@ -175,7 +175,8 @@
       if (can && p.buf > 0 && inp.down && p.plat) { p.drop = 0.2; p.plat = null; p.onGround = false; p.buf = 0; p.coyote = 0; p.y += 3; }
       if (p.drop > 0) p.drop -= dt;
       if (p.buf > 0 && p.coyote > 0) { p.vy = PHY.jump; p.onGround = false; p.plat = null; p.coyote = 0; p.buf = 0; p.jumping = true; p.sx = 0.82; p.sy = 1.18; this.parts.dust(p.x, p.y, 6); JQ.audio.sfx('jump'); }
-      if (p.jumping && p.vy < -120 && !inp.jump && !this.locked) { p.vy *= 0.5; p.jumping = false; }
+      // 키보드만 짧게 누르면 조금 낮게. 터치는 톡 눌러도 항상 최대 높이(짧은 점프도 모든 발판에 닿는다)
+      if (p.jumping && !inp.touchMode && !inp.jump && !this.locked && p.vy < -265) { p.vy = -265; p.jumping = false; }
       if (p.vy >= 0) p.jumping = false;
       // 이동 발판에 실려 가기
       if (p.plat && p.onGround) { p.x += p.plat.dx; p.y += p.plat.dy; }
