@@ -143,7 +143,7 @@
     const b = el('div', 'body scroll'), cols = el('div', 'kcols'); let k = el('div', 'keys'); const row = (keys, t) => { const a = el('div'); keys.forEach(x => a.append(el('kbd', '', x))); k.append(a, el('div', '', t)); };
     k.append(el('h3', '', 'PC')); row(['←', '→'], '이동 (A, D)'); row(['Space'], '점프'); row(['E'], '대화·상호작용'); row(['I'], '인벤토리'); row(['Esc'], '메뉴');
     cols.append(k); k = el('div', 'keys'); k.append(el('h3', '', '모바일')); row(['◀', '▶'], '이동'); row(['▲'], '점프'); row(['…'], '대화·상호작용');
-    cols.append(k); b.append(cols, el('div', 'note', '몬스터에 부딪혀도 게임오버는 없어요. 살짝 밟아 보세요!')); m.append(b, acts([['확인', () => close()]]));
+    cols.append(k); b.append(cols, el('div', 'note', '점프는 톡 눌러도 돼요. 몬스터에 부딪혀도 게임오버는 없어요. 살짝 밟아 보세요!')); m.append(b, acts([['확인', () => close()]]));
   });
   UI.menu = () => modal('메뉴', 'col', (m, close) => {
     const snd = (k, n) => { const b = el('button', 'btn alt', ''); const f = () => { b.textContent = n + (SV.settings[k] ? ' ON' : ' OFF'); }; f(); b.addEventListener('click', () => { SV.settings[k] = !SV.settings[k]; SV.saveSettings(); A.apply(); UI.soundIcon(); f(); A.sfx('select'); }); return b; };
