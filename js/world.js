@@ -125,7 +125,7 @@
       this.hearts = D.hearts.map((h, i) => ({ i, x: h[0], y: h[1], got: (saved.hearts || []).includes(i) }));
       this.candies = D.candies.map((h, i) => ({ i, x: h[0], y: h[1], got: (saved.candies || []).includes(id + ':' + i) }));
       this.slimes = D.slimes.map(s => ({ x: s[0], bx: s[0], r: s[1], sheet: S.slimes[s[2]], dir: 1, hop: Math.random(), y: 0, vy: 0, air: 0, dead: 0, at: Math.random() * 3 }));
-      this.thorns = D.thorns.map(x => ({ x })); this.thornImg = G.thorn();
+      this.thorns = D.thorns.map(x => ({ x })); this.thornImg = G.burr(); this.warnGlow = G.glow(22, '#ffe08a', 1.6);
       this.npcs = [];
       if (D.npcSpots) JQ_CONFIG.quizzes.forEach((q, i) => { const x = D.npcSpots[i]; if (x === undefined) return; this.npcs.push({ quiz: q, i, x, y: this.groundAt(x), sp: S.npcs[q.npc] || S.npcs.star, at: i * 0.7, hop: 0 }); });
       const p = JQ_CONFIG.characters;
@@ -283,7 +283,7 @@
       const i0 = Math.floor(cx / 256); for (let i = Math.max(0, i0); i * 256 < cx + vw; i++) { const ch = this.terrainChunk(i); if (ch) ctx.drawImage(ch, i * 256 - cx, -cy); }
       if (cy + vh > WH + 60) { ctx.fillStyle = G.themes[this.def.theme].dirt[4]; ctx.fillRect(0, WH + 60 - cy, vw, vh); }
       for (const q of this.platforms) if (vis(q.x - 4, q.w + 8)) ctx.drawImage(q.img, Math.round(q.x - q.img.ox - cx), Math.round(q.y - q.img.oy + q.sink - cy));
-      for (const x of this.thorns) if (vis(x.x - 18, 36)) ctx.drawImage(this.thornImg, x.x - 18 - cx, Math.round(this.groundAt(x.x)) - 18 - cy);
+      for (const x of this.thorns) if (vis(x.x - 22, 44)) { const gy = Math.round(this.groundAt(x.x)) - cy, X = x.x - cx; ctx.globalAlpha = 0.35 + Math.sin(t * 4 + x.x) * 0.15; ctx.drawImage(this.warnGlow, X - 22, gy - 38); ctx.globalAlpha = 1; ctx.drawImage(this.thornImg[Math.floor(t * 3 + x.x) & 1], X - 22, gy - 34); }
       // 아이템
       this.hearts.forEach(h => { if (h.got || !vis(h.x - 12, 24)) return; const y = Math.round(h.y + Math.sin(t * 3 + h.i) * 3); ctx.globalAlpha = 0.6 + Math.sin(t * 4 + h.i) * 0.2; ctx.drawImage(this.heartGlow || (this.heartGlow = G.glow(24, '#ffd0de', 1.5)), h.x - 24 - cx, y - 24 - cy); ctx.globalAlpha = 1; const f = S.items.heart[Math.floor(t * 8 + h.i * 2) % 6]; ctx.drawImage(f, h.x - 10 - cx, y - 9 - cy); if (Math.random() < dt * 3) this.parts.add({ x: h.x + U.rand(-13, 13), y: y + U.rand(-12, 12), life: 0.5, kind: 'star', color: '#fff' }); });
       this.candies.forEach(h => { if (h.got || !vis(h.x - 8, 16)) return; ctx.drawImage(S.items.candy[Math.floor(t * 5 + h.i) % 4], h.x - 6 - cx, Math.round(h.y + Math.sin(t * 3.4 + h.i) * 2) - 6 - cy); });
