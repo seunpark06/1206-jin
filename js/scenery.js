@@ -170,6 +170,20 @@
   G.well = () => { const p = new Pix(44, 54); p.rect(8, 16, 3, 24, '#a5703f'); p.rect(33, 16, 3, 24, '#a5703f'); p.poly([[22, 1], [43, 17], [1, 17]], (x, y) => y % 5 === 0 ? '#b5576a' : x < 22 ? '#e8889a' : '#d06f84'); p.rect(21, 17, 2, 12, '#d9c0a0'); p.rect(18, 27, 8, 7, '#cf9058'); p.rect(4, 36, 36, 17, '#a59cc0'); for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) p.rect(5 + x * 7 + (y & 1 ? 3 : 0) - 1, 37 + y * 5, 6, 4, (x + y) & 1 ? '#c4bcda' : '#b4abd0'); p.rect(2, 34, 40, 3, '#d9d2ea'); return p.autoOutline().toCanvas(); };
   G.lantern = c => { const p = new Pix(13, 18); p.rect(6, 0, 1, 4, '#564a72'); p.ell(6, 9, 5, 5.5, c, (x, y, u) => u < -0.4 ? U.shade(c) : u < 0.3 && u > -0.1 ? U.light(c, 2) : c); p.rect(4, 3, 5, 1, '#8a5a33'); p.rect(4, 15, 5, 1, '#8a5a33'); p.rect(6, 16, 1, 2, '#ffd75e'); return p.autoOutline().toCanvas(); };
   G.crystal = c => { const p = new Pix(26, 30); p.poly([[12, 2], [17, 10], [16, 29], [9, 29], [8, 9]], (x, y) => x < 11 ? U.shade(c) : x > 14 ? c : U.light(c, 2)); p.poly([[20, 12], [24, 17], [23, 29], [17, 29], [17, 17]], (x) => x < 20 ? U.shade(c) : U.light(c)); p.poly([[4, 16], [8, 20], [8, 29], [2, 29], [1, 20]], (x) => x < 4 ? U.shade(c) : c); return p.autoOutline().toCanvas(); };
+  /* 장애물: 밤송이 가시(초록·파랑 배경과 반대되는 주황·노랑으로 눈에 잘 띄게). 2프레임 */
+  G.burr = () => [0, 1].map(f => {
+    const p = new Pix(48, 36), out = new Pix(48, 36);
+    const one = (cx, cy, r, face) => {
+      const q = new Pix(48, 36), n = r > 8 ? 14 : 10, sp = r + 4 + f;
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + Math.PI / n, L = sp; if (Math.sin(a) > 0.5) continue; const ex = cx + Math.cos(a) * L, ey = cy + Math.sin(a) * L; out.line(cx + Math.cos(a) * (r - 1), cy + Math.sin(a) * (r - 1), ex, ey, '#6a2412', r > 8 ? 2 : 1); out.rect(Math.round(ex) - (r > 8 ? 1 : 0), Math.round(ey) - (r > 8 ? 1 : 0), r > 8 ? 2 : 1, r > 8 ? 2 : 1, '#ffd23f'); }
+      q.ell(cx, cy, r, r * 0.92, null, (x, y, u, v) => (u + v < -0.7 ? '#ffb15a' : u + v > 0.75 ? '#c2461f' : '#ef6b2e'));
+      q.outline('#5a1e10'); out.blit(q);
+      if (face) { const c = '#4a1c14'; out.rect(cx - 4, cy - 1, 2, 3, c); out.rect(cx + 2, cy - 1, 2, 3, c); out.set(cx - 4, cy - 1, '#fff').set(cx + 2, cy - 1, '#fff'); out.line(cx - 5, cy - 3, cx - 2, cy - 2, c); out.line(cx + 5, cy - 3, cx + 2, cy - 2, c); out.rect(cx - 1, cy + 3, 3, 1, c); out.rect(cx - 6, cy + 2, 2, 1, '#ff9aa2'); out.rect(cx + 5, cy + 2, 2, 1, '#ff9aa2'); }
+    };
+    one(36, 27 - f, 6, false); one(19, 22 + f, 11, true);
+    p.blit(out);
+    return p.toCanvas();
+  });
   G.thorn = () => { const p = new Pix(36, 20), r = U.rng(5); for (let k = 0; k < 4; k++) { let px = 2 + k * 8, py = 19; for (let i = 0; i < 12; i++) { const x = px + 1, y = 19 - Math.sin(i / 12 * Math.PI) * (9 + (k & 1) * 4); p.line(px, py, x, y, k & 1 ? '#7a5f9a' : '#5f4a86', 2); if (i % 3 === 1) p.line(x, y, x + (r() - 0.5) * 6, y - 4, '#d9b8f0', 1); px = x; py = y; } } [[8, 9], [22, 7], [29, 12]].forEach(o => { p.ell(o[0], o[1], 2.2, 2.2, '#ff8fb5'); p.set(o[0], o[1], '#ffe27a'); }); return p.autoOutline().toCanvas(); };
   G.bubbleCloud = w => { const a = new Art(w + 8, 26), l = []; for (let i = 0; i < 6; i++) { const t = i / 5; l.push({ x: 9 + t * (w - 10), y: 14 - Math.sin(t * Math.PI) * 2, r: 8 }); } a.blobs(l, ['#bfd9f5', '#dcecfb', '#f5fbff', '#ffffff'], { flat: 20 }); return outlineArt(a, '#8fb0dc').toCanvas(); };
 
