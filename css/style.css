@@ -215,7 +215,7 @@ body.touch.play #pad { display: flex; }
 body.talk:not(.portrait) #pad { visibility: hidden; }
 #pad > div { display: flex; gap: 12px; pointer-events: auto; padding: 14px 10px 4px; margin: -14px -10px -4px; }
 #pad button { width: 66px; height: 66px; background: var(--p-left) center / 100% 100% no-repeat; image-rendering: pixelated; opacity: .8; pointer-events: none; }
-#pad button[data-pad=right] { background-image: var(--p-right); } #pad button[data-pad=jump] { background-image: var(--p-jump); width: 76px; height: 76px; } #pad button[data-pad=act] { background-image: var(--p-act); align-self: flex-end; }
+#pad button[data-pad=right] { background-image: var(--p-right); } #pad button[data-pad=jump] { background-image: var(--p-jump); width: 76px; height: 76px; } #pad button[data-pad=act] { background-image: var(--p-atk); align-self: flex-end; } #pad button[data-pad=act].talk { background-image: var(--p-act); }
 #pad button.on { opacity: 1; transform: scale(.93); filter: brightness(1.2); }
 #pad button.ready { animation: rdy .5s steps(3) infinite alternate; opacity: 1; }
 @keyframes rdy { to { filter: brightness(1.25); transform: translateY(-4px); } }

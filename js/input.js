@@ -2,15 +2,15 @@
 (function (JQ) {
   'use strict';
   const key = { left: 0, right: 0, jump: 0, down: 0 }, pad = { left: 0, right: 0, jump: 0 };
-  const pressed = { jump: false, act: false };
+  const pressed = { jump: false, act: false, atk: false };
   // e.code 를 쓰므로 한글 입력 상태에서도 그대로 동작한다
   const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'down', KeyS: 'down' };
   const I = JQ.input = {
     touchMode: false, onKey: null, enabled: false,
     get left() { return key.left || pad.left; }, get right() { return key.right || pad.right; }, get jump() { return key.jump || pad.jump; }, get down() { return key.down; },
-    get jumpPressed() { return pressed.jump; }, get actPressed() { return pressed.act; },
-    endFrame() { pressed.jump = pressed.act = false; },
-    reset() { key.left = key.right = key.jump = key.down = 0; pad.left = pad.right = pad.jump = 0; pressed.jump = pressed.act = false; if (I.padReset) I.padReset(); },
+    get jumpPressed() { return pressed.jump; }, get actPressed() { return pressed.act; }, get atkPressed() { return pressed.atk; },
+    endFrame() { pressed.jump = pressed.act = pressed.atk = false; },
+    reset() { key.left = key.right = key.jump = key.down = 0; pad.left = pad.right = pad.jump = 0; pressed.jump = pressed.act = pressed.atk = false; if (I.padReset) I.padReset(); },
     setTouch(v) { if (I.touchMode === v) return; I.touchMode = v; document.body.classList.toggle('touch', v); if (I.onMode) I.onMode(); },
   };
   window.addEventListener('keydown', e => {
@@ -20,6 +20,7 @@
     const m = MAP[e.code];
     if (m) { e.preventDefault(); if (!e.repeat) { key[m] = 1; if (m === 'jump') pressed.jump = true; } }
     if (e.code === 'KeyE' && !e.repeat) { e.preventDefault(); pressed.act = true; }
+    if ((e.code === 'KeyJ' || e.code === 'KeyF' || e.code === 'KeyZ') && !e.repeat) { e.preventDefault(); pressed.atk = true; }
   });
   window.addEventListener('keyup', e => { const m = MAP[e.code]; if (m) key[m] = 0; });
   window.addEventListener('blur', () => I.reset());

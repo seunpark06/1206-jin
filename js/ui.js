@@ -37,6 +37,7 @@
     set('--p-left', pad(p => p.poly([[8, 14], [17, 6], [17, 22]], '#6a3f86')));
     set('--p-right', pad(p => p.poly([[22, 14], [13, 6], [13, 22]], '#6a3f86')));
     set('--p-jump', pad(p => { p.poly([[14.5, 5], [22, 13], [7, 13]], '#ffffff'); p.rect(12, 13, 6, 8, '#ffffff'); }, '#ff8fae'));
+    set('--p-atk', pad(p => { p.line(9, 22, 17, 12, '#8a5a3a', 3); p.ell(19, 9, 7, 4.5, '#ff6f93'); p.rect(13, 6, 2, 7, '#e0406a'); p.rect(24, 6, 2, 7, '#e0406a'); p.map(['.#.#.', '#####', '.###.', '..#..'], { '#': '#ffffff' }, 17, 7); }, '#ffcf52'));
     set('--p-act', pad(p => { p.rect(6, 8, 17, 10, '#fffaf0'); p.rect(7, 7, 15, 12, '#fffaf0'); p.rect(10, 19, 4, 3, '#fffaf0'); p.rect(10, 12, 2, 2, '#8a5a1e'); p.rect(14, 12, 2, 2, '#8a5a1e'); p.rect(18, 12, 2, 2, '#8a5a1e'); }, '#ffcf52'));
   }
   /* 아이콘 */
@@ -96,7 +97,7 @@
   UI.levelUp = function (lv) { const b = $('lvup'); b.replaceChildren(); const c = UI.logo('LEVEL UP!', 2); c.style.width = c.width * UI.u * 1 + 'px'; c.style.height = c.height * UI.u + 'px'; b.append(c); b.hidden = false; clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, 1900); UI.toast('레벨 ' + lv + ' 달성!', S.items.candyIcon); };
   UI.soundIcon = function () { const on = SV.settings.bgm || SV.settings.sfx; $('btnSnd').replaceChildren(icon(on ? 'on' : 'off')); };
   UI.toggleAll = function () { const on = !(SV.settings.bgm || SV.settings.sfx); SV.settings.bgm = SV.settings.sfx = on; SV.saveSettings(); A.apply(); UI.soundIcon(); A.sfx('select'); return on; };
-  UI.actReady = v => { const b = document.querySelector('[data-pad=act]'); if (b) b.classList.toggle('ready', !!v); };
+  UI.actReady = v => { const b = document.querySelector('[data-pad=act]'); if (b) { b.classList.toggle('ready', !!v); b.classList.toggle('talk', !!v); b.setAttribute('aria-label', v ? '대화' : '공격'); } };
 
   /* ------------------------------------------------ 대화창 */
   const D = { open: false, full: '', n: 0, t: 0, done: null, ready: false, age: 0, choice: null, mute: false };
@@ -141,9 +142,9 @@
   UI.confirm = (title, text, yes, no) => modal(title, '', (m, close) => { const b = el('div', 'body'); text.split('\n').forEach(t => b.append(el('div', '', t))); b.style.maxWidth = 'calc(360 * var(--u))'; m.append(b, acts([[yes || '확인', () => { A.sfx('confirm'); close(true); }], [no || '취소', () => close(false), 'alt']])); });
   UI.help = () => modal('조작 방법', '', (m, close) => {
     const b = el('div', 'body scroll'), cols = el('div', 'kcols'); let k = el('div', 'keys'); const row = (keys, t) => { const a = el('div'); keys.forEach(x => a.append(el('kbd', '', x))); k.append(a, el('div', '', t)); };
-    k.append(el('h3', '', 'PC')); row(['←', '→'], '이동 (A, D)'); row(['Space'], '점프'); row(['E'], '대화·상호작용'); row(['I'], '인벤토리'); row(['Esc'], '메뉴');
-    cols.append(k); k = el('div', 'keys'); k.append(el('h3', '', '모바일')); row(['◀', '▶'], '이동'); row(['▲'], '점프'); row(['…'], '대화·상호작용');
-    cols.append(k); b.append(cols, el('div', 'note', '점프는 톡 눌러도 돼요. 몬스터에 부딪혀도 게임오버는 없어요. 살짝 밟아 보세요!')); m.append(b, acts([['확인', () => close()]]));
+    k.append(el('h3', '', 'PC')); row(['←', '→'], '이동 (A, D)'); row(['Space'], '점프'); row(['J'], '뿅망치 공격 (F, Z)'); row(['E'], '대화·상호작용'); row(['I'], '인벤토리'); row(['Esc'], '메뉴');
+    cols.append(k); k = el('div', 'keys'); k.append(el('h3', '', '모바일')); row(['◀', '▶'], '이동'); row(['▲'], '점프'); row(['망치'], '공격 (가까이 가면 대화)');
+    cols.append(k); b.append(cols, el('div', 'note', '점프는 톡 눌러도 돼요. 몬스터는 뿅망치로 때리거나 밟아요. 부딪혀도 게임오버는 없어요. 살짝 밟아 보세요!')); m.append(b, acts([['확인', () => close()]]));
   });
   UI.menu = () => modal('메뉴', 'col', (m, close) => {
     const snd = (k, n) => { const b = el('button', 'btn alt', ''); const f = () => { b.textContent = n + (SV.settings[k] ? ' ON' : ' OFF'); }; f(); b.addEventListener('click', () => { SV.settings[k] = !SV.settings[k]; SV.saveSettings(); A.apply(); UI.soundIcon(); f(); A.sfx('select'); }); return b; };

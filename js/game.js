@@ -102,7 +102,7 @@
       later, npcState, toast: t => UI.toast(t),
       heart(h) { r.hearts.push(h.i); A.sfx('heart'); UI.toast('하트 획득! (' + r.hearts.length + '/5)', S.items.heart[0]); gainExp(25, h.x, h.y - 14); save(); if (r.hearts.length >= 5) openPortal(); },
       candy(h) { r.candies.push(id + ':' + h.i); A.sfx('candy'); r.hp = Math.min(100, r.hp + 3); gainExp(4, h.x, h.y - 10); },
-      slime(s) { A.sfx('slime'); w.text('말랑!', s.x, w.groundAt(s.x) - 34, '#ffb8cc'); gainExp(8, s.x, w.groundAt(s.x) - 20); },
+      kill(m) { A.sfx('slime'); gainExp(m.k.exp, m.x, m.y - m.k.h - 22); if (!r.firstKill) { r.firstKill = true; UI.toast('몬스터 처치! 경험치 +' + m.k.exp, S.items.candyIcon); } },
       damage() { r.hp = Math.max(1, r.hp - 8); w.text('아얏!', w.player.x, w.player.y - 54, '#ff9aa8'); UI.hud(questInfo()); },
     };
     const w = Game.world = new JQ.World(id, api, { hearts: r.hearts, candies: r.candies, x: r.x, portal: r.portal[id] });
@@ -152,6 +152,7 @@
     setScene({
       play: true,
       update(dt) {
+        if (!busy && !UI.modalOpen() && !w.locked && (I.atkPressed || (I.actPressed && !w.near))) w.wantAtk = true;
         if (!busy && !UI.modalOpen() && I.actPressed && w.near) { const n = w.near; if (n.type === 'npc') run(() => talkNpc(n.npc)); else if (n.type === 'portal') run(enterPortal); else if (n.type === 'girl') run(meeting); else if (n.type === 'portalOff') { A.sfx('wrong'); UI.toast(id === 1 ? '하트를 5개 모아야 열려요.' : '추억의 조각을 모두 모아야 열려요.'); } }
         w.update(dt, I); w.camera(dt, Game.vw, Game.vh); r.hp = Math.min(100, r.hp + dt * 2.5); stimer += dt; if (stimer > 2.5) { stimer = 0; if (r.phase === 'stage') save(); UI.hud(questInfo()); } UI.actReady(w.near && !w.locked && w.near.type !== 'portalOff');
         if (w.love && Math.random() < dt * 16) w.parts.hearts((w.player.x + w.girl.x) / 2, w.player.y - 40, 1);
@@ -163,7 +164,7 @@
     if (special === 'reward') { const m = w.girl.x; w.player.x = m - 30; w.player.y = w.groundAt(w.player.x); w.girl.x = m; w.player.emote = 'love'; w.locked = true; w.girl.setAnim('love'); w.love = true; w.snapCam = true; busy = true; await UI.fade(false); alive(g); return reward(); }
     UI.hud(questInfo()); A.duck(1); A.bgm({ 1: 'forest', 2: 'village', 3: 'hill' }[id]); $('fade').classList.remove('on'); lock(true); w.camera(0, Game.vw, Game.vh); Game.iris = { from: 0, to: 0, t: 0, dur: 1 }; await wait(0.25); alive(g); await irisTo(0, 1, 0.9); alive(g); Game.iris = null;
     const st = C.story.stages[id]; UI.mapName(st.label, st.name); lock(false);
-    if (id === 1 && !r.hearts.length) later(2.8, () => { UI.toast(I.touchMode ? '◀ ▶ 로 이동, 분홍 버튼으로 점프!' : '← → 이동, Space 점프!'); });
+    if (id === 1 && !r.hearts.length) later(2.8, () => { UI.toast(I.touchMode ? '◀ ▶ 로 이동, 분홍 버튼으로 점프!' : '← → 이동, Space 점프!'); }); if (id === 1 && !r.hearts.length) later(6, () => { UI.toast(I.touchMode ? '노란 망치 버튼으로 몬스터를 뿅!' : 'J 키로 뿅망치를 휘둘러요!'); });
     if (id === 2 && !r.quizzes.length) later(2.8, () => UI.toast(I.touchMode ? '친구들 곁에서 말풍선 버튼!' : '친구들 곁에서 E 키로 대화!'));
     if (w.def.hearts.length && r.hearts.length >= 5 && !w.portalOn) openPortal(); if (id === 2 && r.quizzes.length >= quizTotal() && !w.portalOn) openPortal();
   }

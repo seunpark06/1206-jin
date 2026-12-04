@@ -38,6 +38,8 @@
     shard: () => { seq(['C5', 'E5', 'G5', 'B5', 'C6', 'E6', 'G6'], 0.065, 'p25', 0.14, { len: 0.16 }); },
     hurt: () => { tone(sfxG, 'p25', 420, ac.currentTime, 0.18, 0.18, { to: 130 }); noise(sfxG, ac.currentTime, 0.1, 0.1, 0, 1600); },
     splash: () => { noise(sfxG, ac.currentTime, 0.45, 0.25, 0, 1500); tone(sfxG, 'sine', 500, ac.currentTime + 0.08, 0.2, 0.12, { to: 180 }); },
+    swing: () => { noise(sfxG, ac.currentTime, 0.12, 0.12, 2400); tone(sfxG, 'tri', 260, ac.currentTime, 0.1, 0.12, { to: 520 }); },
+    bonk: () => { tone(sfxG, 'p25', 980, ac.currentTime, 0.07, 0.16, { to: 1900 }); tone(sfxG, 'sine', 620, ac.currentTime, 0.12, 0.22, { to: 1250 }); noise(sfxG, ac.currentTime, 0.04, 0.12, 3000); },
     slime: () => { tone(sfxG, 'sine', 240, ac.currentTime, 0.12, 0.3, { to: 520 }); tone(sfxG, 'p25', 520, ac.currentTime + 0.1, 0.08, 0.1, { to: 880 }); },
     type: () => tone(sfxG, 'p12', 720 + Math.random() * 60, ac.currentTime, 0.018, 0.045, { r: 0.015 }),
     select: () => tone(sfxG, 'p25', 660, ac.currentTime, 0.04, 0.1),

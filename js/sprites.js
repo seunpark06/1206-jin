@@ -174,6 +174,7 @@
       hurt: [f({ ll: [-3, 2], rl: [2, 0], la: -1.6, ra: 1.6, blink: 2, mouth: 'o', swing: 0.5 })],
       happy: [f({ blink: 2, mouth: 'open', la: -2.3, ra: 2.3, hb: -1 }), f({ blink: 2, mouth: 'open', la: -2.6, ra: 2.6, bob: -2, ll: [-1, 2], rl: [1, 2], swing: 0.5 })],
       wave: [f({ ra: 2.2, mouth: 'open' }), f({ ra: 2.7, mouth: 'open', hb: 1 })],
+      atk: [f({ ra: 2.9, la: -0.5, mouth: 'open', hb: -1, swing: -0.3 }), f({ ra: 1.15, la: 0.6, mouth: 'open', bob: 1, swing: 0.6 })],
       love: [f({ blink: 2, mouth: 'smile', la: 0.8, ra: -0.9 }), f({ blink: 2, mouth: 'smile', la: 0.8, ra: -0.9, hb: 1 })],
     };
     for (let i = 0; i < 8; i++) {

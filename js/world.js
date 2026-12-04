@@ -98,6 +98,7 @@
       const set = this.face > 0 ? this.sheet.right : this.sheet.left, a = set[this.anim] || set.idle; let i = 0;
       if (this.anim === 'walk') i = Math.floor(this.at * 13) % a.length;
       else if (this.anim === 'idle') { if (this.blinkT < 0.13) return set.blink[0]; i = Math.floor(this.at * 4) % a.length; }
+      else if (this.anim === 'atk') i = this.at < 0.085 ? 0 : 1;
       else i = Math.floor(this.at * 4) % a.length;
       return a[i];
     }
@@ -124,8 +125,7 @@
       this.platforms = D.platforms.map(p => { const o = p[4] || {}; const img = G.platform(p[0], p[3], D.theme); return { kind: p[0], x: p[1], y: p[2], bx: p[1], by: p[2], w: p[3], img, o, dx: 0, dy: 0, sink: 0 }; });
       this.hearts = D.hearts.map((h, i) => ({ i, x: h[0], y: h[1], got: (saved.hearts || []).includes(i) }));
       this.candies = D.candies.map((h, i) => ({ i, x: h[0], y: h[1], got: (saved.candies || []).includes(id + ':' + i) }));
-      this.slimes = D.slimes.map(s => ({ x: s[0], bx: s[0], r: s[1], sheet: S.slimes[s[2]], dir: 1, hop: Math.random(), y: 0, vy: 0, air: 0, dead: 0, at: Math.random() * 3 }));
-      this.thorns = D.thorns.map(x => ({ x })); this.thornImg = G.burr(); this.warnGlow = G.glow(22, '#ffe08a', 1.6);
+      this.mobs = JQ.mobs.create(this, D);
       this.npcs = [];
       if (D.npcSpots) JQ_CONFIG.quizzes.forEach((q, i) => { const x = D.npcSpots[i]; if (x === undefined) return; this.npcs.push({ quiz: q, i, x, y: this.groundAt(x), sp: S.npcs[q.npc] || S.npcs.star, at: i * 0.7, hop: 0 }); });
       const p = JQ_CONFIG.characters;
@@ -176,6 +176,11 @@
       if (p.drop > 0) p.drop -= dt;
       if (p.buf > 0 && p.coyote > 0) { p.vy = PHY.jump; p.onGround = false; p.plat = null; p.coyote = 0; p.buf = 0; p.jumping = true; p.sx = 0.82; p.sy = 1.18; this.parts.dust(p.x, p.y, 6); JQ.audio.sfx('jump'); }
       // 키보드만 짧게 누르면 조금 낮게. 터치는 톡 눌러도 항상 최대 높이(짧은 점프도 모든 발판에 닿는다)
+      // 뿅망치
+      if (p.atkCd > 0) p.atkCd -= dt;
+      if (can && this.wantAtk && !(p.atkCd > 0)) { p.atk = JQ.mobs.ATK; p.atkCd = JQ.mobs.ATK + 0.05; p.hits = new Set(); p.setAnim('atk'); JQ.audio.sfx('swing'); }
+      this.wantAtk = false;
+      if (p.atk > 0) { p.atk -= dt; const k = 1 - p.atk / JQ.mobs.ATK; if (k > 0.3 && k < 0.78) JQ.mobs.swing(this, p); }
       if (p.jumping && !inp.touchMode && !inp.jump && !this.locked && p.vy < -265) { p.vy = -265; p.jumping = false; }
       if (p.vy >= 0) p.jumping = false;
       // 이동 발판에 실려 가기
@@ -205,6 +210,7 @@
       if (p.y > this.waterY + 14 && this.groundAt(p.x) > WH && !p.wet) this.fallWater(p);
       // 애니메이션
       if (p.stun > 0) p.setAnim('hurt');
+      else if (p.atk > 0) p.setAnim('atk');
       else if (!p.onGround) p.setAnim(p.vy < 40 ? 'jump' : 'fall');
       else if (Math.abs(p.vx) > 14) { p.setAnim('walk'); p.stepT -= dt; if (p.stepT <= 0) { p.stepT = 0.29; JQ.audio.sfx('step'); this.parts.dust(p.x - p.face * 5, p.y - 1, 2); } }
       else if (p.emote) p.setAnim(p.emote); else p.setAnim('idle');
@@ -215,6 +221,7 @@
 
     /* -------------------------------------------------------- 갱신 */
     update(dt, inp) {
+      if (this.freeze > 0) { this.freeze -= dt; this.parts.update(dt); return; }
       this.t += dt; const p = this.player;
       for (const q of this.platforms) { const ox = q.x, oy = q.y; if (q.o.mx) q.x = q.bx + Math.sin(this.t * 6.283 / q.o.t) * q.o.mx; if (q.o.my) q.y = q.by + Math.sin(this.t * 6.283 / q.o.t) * q.o.my; q.dx = q.x - ox; q.dy = q.y - oy; q.sink = U.lerp(q.sink, 0, 1 - Math.exp(-8 * dt)); }
       this.movePlayer(dt, inp);
@@ -223,19 +230,7 @@
       const px = p.x, py = p.y - 18;
       for (const h of this.hearts) if (!h.got && Math.abs(h.x - px) < 17 && Math.abs(h.y - py) < 27) { h.got = true; this.parts.sparkle(h.x, h.y, ['#ff5f86', '#ff93ad', '#fff', '#ffd75e']); this.parts.hearts(h.x, h.y, 8); this.api.heart(h); }
       for (const h of this.candies) if (!h.got && Math.abs(h.x - px) < 14 && Math.abs(h.y - py) < 24) { h.got = true; this.parts.burst(h.x, h.y, 7, { colors: ['#fff6c8', '#ffd75e'], kind: 'star', v0: 15, v1: 55, drag: 2.5 }); this.api.candy(h); }
-      for (const s of this.slimes) {
-        if (s.dead > 0) { s.dead -= dt; if (s.dead <= 0) { s.x = s.bx; this.parts.burst(s.x, this.groundAt(s.x) - 8, 10, { color: '#fff', kind: 'star', v0: 20, v1: 60, drag: 2 }); } continue; }
-        s.at += dt; s.hop -= dt;
-        if (s.hop <= 0 && s.air === 0) { s.air = 0.0001; s.vy = -120; s.hop = U.rand(0.7, 1.3); if (Math.abs(s.x + s.dir * 24 - s.bx) > s.r) s.dir = s.x > s.bx ? -1 : 1; }
-        if (s.air > 0) { s.vy += 520 * dt; s.air += -s.vy * dt; const nx = s.x + s.dir * 42 * dt; if (Math.abs(this.groundAt(nx) - this.groundAt(s.x)) < 6) s.x = nx; else s.dir *= -1; if (s.air <= 0) s.air = 0; }
-        const sy = this.groundAt(s.x) - s.air;
-        if (Math.abs(s.x - p.x) < 18 && p.y > sy - 20 && p.y - 34 < sy && !this.locked && !p.wet) {
-          if (p.vy > 60 && p.y < sy - 4) { s.dead = 7; s.squash = 0.35; p.vy = -270; p.jumping = false; p.sx = 0.85; p.sy = 1.15; this.parts.burst(s.x, sy - 8, 12, { colors: ['#fff', '#ffe39b', '#ffc4d4'], kind: 'star', v0: 30, v1: 90, drag: 2.5 }); this.api.slime(s); }
-          else this.hurt(s.x);
-        }
-      }
-      for (const t of this.thorns) if (Math.abs(t.x - p.x) < 19 && p.y > this.groundAt(t.x) - 11 && p.y < this.groundAt(t.x) + 6) this.hurt(t.x);
-      for (const s of this.slimes) if (s.squash > 0) s.squash -= dt;
+      JQ.mobs.update(this, dt);
       for (const n of this.npcs) { n.at += dt; if (n.hop > 0) n.hop -= dt; }
       if (this.portalOn) { this.portalK = Math.min(1, this.portalK + dt * 1.4); if (Math.random() < dt * 14) this.parts.add({ x: this.def.portal + U.rand(-24, 24), y: this.groundAt(this.def.portal) - U.rand(0, 60), vy: -24, life: 0.9, kind: 'star', color: U.pick(['#e6ccff', '#fff', '#ffb8e0']) }); }
       if (this.id === 3 && Math.random() < dt * 5) this.parts.add({ x: this.cam.x + U.rand(0, 500), y: WH - U.rand(40, 120), vy: -12, vx: U.rand(-5, 5), life: 1.6, kind: 'star', color: U.pick(['#cfe0ff', '#ffd9f0', '#fff6c8']) });
@@ -283,18 +278,17 @@
       const i0 = Math.floor(cx / 256); for (let i = Math.max(0, i0); i * 256 < cx + vw; i++) { const ch = this.terrainChunk(i); if (ch) ctx.drawImage(ch, i * 256 - cx, -cy); }
       if (cy + vh > WH + 60) { ctx.fillStyle = G.themes[this.def.theme].dirt[4]; ctx.fillRect(0, WH + 60 - cy, vw, vh); }
       for (const q of this.platforms) if (vis(q.x - 4, q.w + 8)) ctx.drawImage(q.img, Math.round(q.x - q.img.ox - cx), Math.round(q.y - q.img.oy + q.sink - cy));
-      for (const x of this.thorns) if (vis(x.x - 22, 44)) { const gy = Math.round(this.groundAt(x.x)) - cy, X = x.x - cx; ctx.globalAlpha = 0.35 + Math.sin(t * 4 + x.x) * 0.15; ctx.drawImage(this.warnGlow, X - 22, gy - 38); ctx.globalAlpha = 1; ctx.drawImage(this.thornImg[Math.floor(t * 3 + x.x) & 1], X - 22, gy - 34); }
       // 아이템
       this.hearts.forEach(h => { if (h.got || !vis(h.x - 12, 24)) return; const y = Math.round(h.y + Math.sin(t * 3 + h.i) * 3); ctx.globalAlpha = 0.6 + Math.sin(t * 4 + h.i) * 0.2; ctx.drawImage(this.heartGlow || (this.heartGlow = G.glow(24, '#ffd0de', 1.5)), h.x - 24 - cx, y - 24 - cy); ctx.globalAlpha = 1; const f = S.items.heart[Math.floor(t * 8 + h.i * 2) % 6]; ctx.drawImage(f, h.x - 10 - cx, y - 9 - cy); if (Math.random() < dt * 3) this.parts.add({ x: h.x + U.rand(-13, 13), y: y + U.rand(-12, 12), life: 0.5, kind: 'star', color: '#fff' }); });
       this.candies.forEach(h => { if (h.got || !vis(h.x - 8, 16)) return; ctx.drawImage(S.items.candy[Math.floor(t * 5 + h.i) % 4], h.x - 6 - cx, Math.round(h.y + Math.sin(t * 3.4 + h.i) * 2) - 6 - cy); });
       // 몬스터
-      for (const s of this.slimes) { if (!vis(s.x - 18, 36)) continue; const y = this.groundAt(s.x) - s.air; if (s.dead > 0) { if (s.squash > 0) ctx.drawImage(s.sheet.hit, Math.round(s.x - s.sheet.ox - cx), Math.round(y - s.sheet.oy + 1 - cy)); continue; } this.shadow(ctx, s.x - cx, this.groundAt(s.x) - cy, 11); const f = s.air > 0 ? 0 : Math.floor(s.at * 5) % 4; ctx.drawImage((s.dir > 0 ? s.sheet.right : s.sheet.left)[f], Math.round(s.x - s.sheet.ox - cx), Math.round(y - s.sheet.oy + 1 - cy)); }
+      JQ.mobs.draw(this, ctx, cx, cy, vis);
       // NPC
       for (const n of this.npcs) { if (!vis(n.x - 24, 48)) continue; this.shadow(ctx, n.x - cx, n.y - cy, 13); const hop = n.hop > 0 ? Math.round(Math.abs(Math.sin(n.hop * 9)) * 7) : 0; ctx.drawImage(n.sp.frames[Math.floor(n.at * 3) % 4], n.x - n.sp.ox - cx, Math.round(n.y) - n.sp.oy + 1 - hop - cy); const st = this.api.npcState(n); const im = st === 'done' ? S.items.check : st === 'locked' ? S.items.lock : S.items.bang; const y = Math.round(n.y - 66 + Math.sin(t * 4 + n.i) * 2.5 - cy); if (!(this.near && this.near.npc === n)) ctx.drawImage(im, n.x - (im.width >> 1) - cx, y); }
       // 캐릭터
       if (this.girl) { this.shadow(ctx, this.girl.x - cx, this.girl.y - cy, 11); this.girl.draw(ctx, cx, cy); }
       if (!p.hidden) { const q = p.plat && p.onGround ? p.y : Math.min(this.groundAt(p.x), this.platBelow(p)); if (q < WH) this.shadow(ctx, p.x - cx, q - cy, U.clamp(11 - (q - p.y) * 0.06, 4, 11)); }
-      p.draw(ctx, cx, cy);
+      p.draw(ctx, cx, cy); JQ.mobs.drawHammer(this, ctx, cx, cy);
       if (this.girl && this.girlNear && !this.locked) { const y = Math.round(this.girl.y - 80 + Math.abs(Math.sin(t * 5)) * -4 - cy), gx = Math.round(this.girl.x - cx); ctx.drawImage(S.items.heart[0], gx - 20, y); ctx.drawImage(S.items.bang, gx + 5, y + 4); }
       for (const f of this.flora) if (f.f && vis(f.x, 16)) this.drawFlora(ctx, f, cx, cy + 0);
       ctx.globalCompositeOperation = 'lighter';
@@ -304,6 +298,7 @@
       this.bg.front(ctx, vw, vh, cx, cy, dt);
       this.ccx = cx; this.ccy = cy;
     }
+    platBelowXY(x, y) { let r = 9999; for (const q of this.platforms) if (x > q.x - 2 && x < q.x + q.w + 2 && q.y >= y && q.y < r) r = q.y; return r; }
     platBelow(p) { let y = 9999; for (const q of this.platforms) if (p.x > q.x - 5 && p.x < q.x + q.w + 5 && q.y >= p.y - 2 && q.y < y) y = q.y; return y; }
     shadow(ctx, x, y, r) { ctx.fillStyle = 'rgba(40,20,60,.22)'; x = Math.round(x); y = Math.round(y); ctx.fillRect(x - r, y, r * 2, 2); ctx.fillRect(x - r + 2, y - 1, r * 2 - 4, 4); }
     drawFlora(ctx, f, cx, cy) { const s = Math.sin(this.t * 1.5 + f.p + f.x * 0.01); const d = this.player.x - (f.x + 7); let k = s > 0.35 ? 2 : s < -0.35 ? 0 : 1; if (Math.abs(d) < 12 && Math.abs(this.player.vx) > 30) k = this.player.vx > 0 ? 2 : 0; ctx.drawImage(f.set[k], f.x - cx, f.y - cy); }
